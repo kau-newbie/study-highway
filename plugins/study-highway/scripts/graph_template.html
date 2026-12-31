@@ -1,50 +1,90 @@
 <title>{{TITLE}}</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
-:root{
-  --bg:#f4f6f9; --surface:#ffffff; --lane:#eceff5; --ink:#1b2231; --ink2:#38425a; --muted:#5d677c;
-  --line:#aeb7c7; --edge:#4a5670; --hull:#eef1f7;
-  --w1-f:#f7dee4; --w1-s:#b3405a;
-  --w2-f:#d9efed; --w2-s:#2b8580;
-  --w3-f:#fbe6d1; --w3-s:#bf6417;
-  --w4-f:#e7e0f5; --w4-s:#7551b5;
-  --w5-f:#dbe8f7; --w5-s:#2f6db5;
-  --w6-f:#eef0d3; --w6-s:#7d8a1f;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    color-scheme:dark;
-    --bg:#11141b; --surface:#191d27; --lane:#171b24; --ink:#e7eaf1; --ink2:#c3cadb; --muted:#97a1b6;
-    --line:#465066; --edge:#9fb0d1; --hull:#161a23;
-    --w1-f:#43212a; --w1-s:#e07890;
-    --w2-f:#173735; --w2-s:#4db1ab;
-    --w3-f:#41301c; --w3-s:#df8f3d;
-    --w4-f:#2d2647; --w4-s:#a68be0;
-    --w5-f:#1c2f4a; --w5-s:#6aa6e8;
-    --w6-f:#33370f; --w6-s:#b6c24a;
-  }
-}
-:root[data-theme="dark"]{
-  color-scheme:dark;
-  --bg:#11141b; --surface:#191d27; --lane:#171b24; --ink:#e7eaf1; --ink2:#c3cadb; --muted:#97a1b6;
-  --line:#465066; --edge:#9fb0d1; --hull:#161a23;
-  --w1-f:#43212a; --w1-s:#e07890;
-  --w2-f:#173735; --w2-s:#4db1ab;
-  --w3-f:#41301c; --w3-s:#df8f3d;
-  --w4-f:#2d2647; --w4-s:#a68be0;
-  --w5-f:#1c2f4a; --w5-s:#6aa6e8;
-  --w6-f:#33370f; --w6-s:#b6c24a;
-}
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#16171b);--band:light-dark(#f3f4f5,#000);--fill:light-dark(#f7f8f9,#1d2025);--chip:light-dark(#f3f4f5,#2b2e35);
+  --ink:light-dark(#1a1c20,#f3f4f5);--sub:light-dark(#555d6d,#dcdee3);--line:light-dark(#dcdee3,#393d46);
+  --accent:light-dark(#e14d00,#e65200);--accent-text:light-dark(#b93901,#ff9e65);--accent-weak:light-dark(#fff2ec,#31241f);
+  --chip-on:light-dark(#2a3038,#e9eaec);--chip-on-text:light-dark(#fff,#1a1c20);
+  --mono:"JetBrains Mono",Consolas,"Pretendard Variable",monospace}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);
-  font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
-  line-height:1.65;padding-inline:clamp(16px,3vw,32px);padding-block:28px 56px}
-main{max-width:1320px;margin-inline:auto}
-h1{font-family:"IBM Plex Sans KR","Noto Sans KR",sans-serif;font-weight:700;font-size:clamp(22px,3vw,28px);line-height:1.3;margin:0 0 8px;text-wrap:balance}
-h2{font-family:"IBM Plex Sans KR","Noto Sans KR",sans-serif;font-weight:700;font-size:17px;margin:0 0 12px;text-wrap:balance}
-.lead{margin:0 0 20px;max-width:72ch;color:var(--ink2);font-size:15px}
-figure{margin:0}
-.legend{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 14px;padding:0;list-style:none;font-size:13px;color:var(--ink)}
+body{margin:0;background:var(--band);color:var(--ink);font:400 1rem/1.5625 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+h1,h2,h3,h4,p{margin:0}
+.band{background:var(--bg);margin-bottom:8px}
+.in{max-width:960px;margin:0 auto;padding:24px 16px}
+.in.tight{padding-block:16px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
+.top>div{flex:1 1 320px}
+h1{font-size:1.25rem;line-height:1.35;font-weight:700}
+h2{font-size:1.125rem;line-height:1.4;font-weight:700}
+.big{font-size:1.5rem;line-height:1.34}
+.s{font-size:.875rem;line-height:1.43;color:var(--sub)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px;margin:-2px}
+.chip{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--chip);font-size:.875rem;font-weight:500;text-decoration:none}
+.chip[aria-current="true"],.chip[aria-pressed="true"]{background:var(--chip-on);color:var(--chip-on-text);font-weight:600}
+.btn,.pri{display:flex;align-items:center;justify-content:center;min-height:48px;padding:8px 20px;border-radius:12px;text-decoration:none;text-align:center}
+.btn{border:1px solid var(--line);background:var(--bg);font-weight:600}
+.pri{flex:1 1 200px;border:0;background:var(--accent);color:#fff;font-size:1.0625rem;font-weight:700}
+.acts{display:flex;flex-wrap:wrap;gap:12px}
+.res{background:var(--accent-weak);border-radius:12px;padding:16px;line-height:1.65}
+.res>b:first-child{color:var(--accent-text);margin-right:4px}
+.note{background:var(--fill);border-radius:12px;padding:16px;font-size:.875rem;line-height:1.6;color:var(--sub)}
+.note summary{cursor:pointer;font-weight:600;color:var(--ink)}
+.note ul{margin:8px 0 0;padding-left:1.2em}
+.note li+li{margin-top:6px}
+.sq{flex:none;min-width:44px;height:44px;padding:0 6px;border-radius:10px;background:var(--chip);display:flex;align-items:center;justify-content:center;font-size:.875rem;font-weight:600;font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto;margin:0 0 12px}
+table{border-collapse:collapse;width:100%;font-size:.9375rem;line-height:1.47;font-variant-numeric:tabular-nums}
+th,td{padding:12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+thead th{background:var(--fill);font-weight:600;border-bottom:0}
+tbody th{font-weight:600}
+code{font-family:var(--mono);font-size:.9em;background:var(--fill);padding:1px 5px;border-radius:4px}
+.math{font-family:var(--mono);font-size:.9375rem;margin:0 0 12px;padding:12px 16px;background:var(--fill);border-radius:12px;overflow-x:auto;white-space:nowrap}
+sub,sup{font-size:.72em}
+.rich{line-height:1.65}
+.rich p,.rich ul,.rich ol{margin:0 0 12px}
+.rich ul,.rich ol{padding-left:1.3em}
+.rich>:last-child{margin-bottom:0}
+[hidden]:not([hidden="until-found"]){display:none!important}
+/* 개념 지도 */
+.map{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+@media(min-width:760px){.map{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+  .panel{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow-y:auto}}
+.lanes{border-bottom:1px solid var(--line)}
+.lane{padding:16px 0;border-top:1px solid var(--line)}
+.lane h3{font-size:1rem;line-height:1.375;font-weight:600;margin-bottom:12px}
+.sub{display:flex;flex-wrap:wrap;gap:8px 16px}
+.sub+.sub{margin-top:12px}
+.sub h4{flex:1 0 110px;max-width:130px;font-size:.875rem;line-height:44px;font-weight:500;color:var(--sub)}
+.nodes{flex:999 1 240px;min-width:0;display:flex;flex-wrap:wrap;gap:8px}
+.n{min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:.875rem;font-weight:500;text-align:left}
+.n.near{box-shadow:inset 0 0 0 1px var(--ink);border-color:var(--ink);font-weight:600}
+.n[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--accent);border-color:var(--accent);background:var(--accent-weak);font-weight:700}
+.panel{display:flex;flex-direction:column;gap:16px}
+.lanes .panel{padding:0 0 16px}
+.panel .res b{display:block;font-size:1.125rem;line-height:1.4;margin:0 0 4px}
+.panel h3{font-size:1.125rem;line-height:1.4;margin-bottom:8px}
+.rel{display:block;width:100%;padding:12px 0;border:0;border-top:1px solid var(--line);background:transparent;text-align:left}
+.rel b{display:block;font-weight:600;line-height:1.375}
+.rel .s{display:block}
+.links{display:flex;flex-direction:column;gap:8px}
+.links .pri{flex:none}
+.whole>summary{cursor:pointer;font-size:1.125rem;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
+.whole>summary::-webkit-details-marker{display:none}
+.whole>summary::after{content:"펼치기";margin-left:auto;font-size:.875rem;font-weight:500;color:var(--sub)}
+.whole[open]>summary::after{content:"접기"}
+/* 전체 연결 그림 */
+.whole{--surface:var(--bg);--ink2:var(--sub);--muted:var(--sub);--acc:var(--ink);--edge:light-dark(#4a5670,#9fb0d1);--hull:var(--fill);--line:light-dark(#aeb7c7,#465066);
+  --w1-f:light-dark(#f7dee4,#43212a);--w1-s:light-dark(#b3405a,#e07890);--w2-f:light-dark(#d9efed,#173735);--w2-s:light-dark(#2b8580,#4db1ab);--w3-f:light-dark(#fbe6d1,#41301c);--w3-s:light-dark(#bf6417,#df8f3d);--w4-f:light-dark(#e7e0f5,#2d2647);--w4-s:light-dark(#7551b5,#a68be0);--w5-f:light-dark(#dbe8f7,#1c2f4a);--w5-s:light-dark(#2f6db5,#6aa6e8);--w6-f:light-dark(#eef0d3,#33370f);--w6-s:light-dark(#7d8a1f,#b6c24a);}
+.whole figure{margin:16px 0 0}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 14px;padding:0;list-style:none;font-size:14px;color:var(--ink)}
 .legend li{display:flex;align-items:center;gap:8px}
 .sw{display:inline-block;width:16px;height:16px;border-radius:5px;border:1.5px solid}
 .sw.w1{background:var(--w1-f);border-color:var(--w1-s)}
@@ -60,8 +100,8 @@ figure{margin:0}
 .ln.w1{border-top-color:var(--w1-s)}
 .ln.hull1{border-top:2px solid var(--w1-s)}
 .ln.hull{border-top:1.5px dashed var(--line)}
-.scroll{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
-svg.fig{display:block;max-width:none;height:auto;min-width:1300px;width:100%;color:var(--edge);font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.scroll{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+svg.fig{display:block;max-width:none;height:auto;min-width:1300px;width:100%;color:var(--edge);font-family:inherit}
 svg .hull{fill:var(--hull);stroke:var(--line);stroke-width:1.2;stroke-dasharray:6 4}
 svg .hull-1{stroke:var(--w1-s);stroke-width:2;stroke-dasharray:none}
 svg .hull-t{fill:var(--muted);font-size:11.5px;letter-spacing:.02em}
@@ -90,61 +130,95 @@ svg.hl .edge.on path{opacity:1}
 svg.hl .edge.on .elbl{opacity:1}
 svg.hl .node.on{opacity:1}
 svg.hl .node.cur rect:not(.ring){stroke-width:3}
-.detail{margin-top:12px;min-height:3.4em;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:14px;color:var(--ink2);max-width:100%}
+.detail{margin-top:12px;min-height:3.4em;padding:16px;border-radius:12px;background:var(--fill);font-size:.875rem;color:var(--ink2)}
 .detail b{color:var(--ink)}
-.detail .refs{display:block;margin-top:4px;font-size:13.5px;font-weight:500}
-.detail .refs a{color:var(--acc);margin-right:12px}
-figcaption{margin-top:12px;max-width:80ch;color:var(--ink2);font-size:14px}
-.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px;margin-top:32px}
-.notes ul,.notes ol{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:9px;font-size:14px}
-.notes li{max-width:70ch}
-.wide{grid-column:1 / -1}
-th{font-weight:700;background:var(--lane);color:var(--ink);white-space:nowrap}
-code{font-family:"IBM Plex Sans KR",monospace;font-size:.92em;background:var(--lane);padding:1px 5px;border-radius:4px}
+.detail .refs{display:block;margin-top:4px}
+.detail .refs a{margin-right:12px}
+figcaption{margin-top:12px;max-width:80ch;color:var(--sub);font-size:.875rem}
 </style>
+<header class="band"><div class="in tight"><h1>{{TITLE}}</h1><p class="s">개념 {{NN}}개, 연결 {{NE}}개</p></div></header>
+<nav class="band" aria-label="주차"><div class="in tight"><div class="chips" id="tabs">
+{{TABS}}
+</div></div></nav>
 <main>
-<h1>{{TITLE}}</h1>
-<p class="lead">{{LEAD}}</p>
-
+<section class="band"><div class="in">
+<p class="s" style="margin-bottom:16px">개념을 누르면 설명과 연결된 개념이 표시됩니다. 테두리가 굵은 개념이 연결된 개념입니다.</p>
+<div class="map"><div class="lanes" id="lanes">
+{{LANES}}
+</div>
+<aside class="panel" id="panel" aria-live="polite" aria-label="선택한 개념"></aside></div>
+</div></section>
+<section class="band"><div class="in"><details class="whole" id="whole"><summary>전체 연결 그림</summary>
+<figure>
 <ul class="legend" aria-label="범례">
 {{LEGEND}}
 </ul>
-
-<figure>
 <div class="scroll">
 {{SVG}}
 </div>
 <div class="detail" id="detail" aria-live="polite">항목을 선택하면 설명이 여기에 표시됩니다.</div>
-<figcaption>항목 {{NN}}개와 연결 {{NE}}개입니다. {{CAPTION}}</figcaption>
+<figcaption>{{CAPTION}}</figcaption>
 </figure>
-
-<div class="notes">
-<section>
-<h2>읽는 방법</h2>
-<ul>
+<div class="rich" style="margin-top:24px"><h2 style="margin-bottom:8px">그림을 읽는 방법</h2><ul>
 {{READING}}
-</ul>
-</section>
-
-<section>
-<h2>수정 이력</h2>
-<ul>
-{{CHANGELOG}}
-</ul>
-</section>
-
-<section class="wide">
-<h2>확인이 필요한 점</h2>
-<ul>
+</ul></div>
+</details></div></section>
+<section class="band"><div class="in stack">
+<h2>이 그래프의 범위</h2>
+<p class="rich">{{LEAD}}</p>
+<details class="note"><summary>확인이 필요한 점</summary><ul>
 {{CHECKS}}
-</ul>
-</section>
-</div>
+</ul></details>
+<details class="note"><summary>수정 이력</summary><ul>
+{{CHANGELOG}}
+</ul></details>
+</div></section>
 </main>
 
 <script>
+var D = {{DATA}};
+var E = {{EDGES}};
 (function(){
-  var D = {{DATA}};
+  // 설명 문자열은 build_graph.py가 HTML 이스케이프를 마친 값이다.
+  var panel = document.getElementById("panel"), lanes = document.getElementById("lanes"), map = lanes.parentNode;
+  var tabs = Array.prototype.slice.call(document.querySelectorAll("#tabs button")), bar = document.getElementById("tabs");
+  var btn = {}, cur = null, wide = window.matchMedia("(min-width:760px)");
+  document.querySelectorAll(".n").forEach(function(b){ btn[b.getAttribute("data-id")] = b; });
+  var KIND = {h: ["하위 개념", "상위 개념"], u: ["이 개념이 쓰이는 곳", "이 개념에 쓰이는 내용"], c: ["비교 대상", "비교 대상"]};
+  function group(g){
+    tabs.forEach(function(t){
+      var on = t.getAttribute("data-g") === g; t.setAttribute("aria-pressed", String(on));
+      if (on) bar.scrollLeft = t.offsetLeft - bar.offsetLeft - 48;
+    });
+    document.querySelectorAll(".lane").forEach(function(l){ l.hidden = l.getAttribute("data-g") !== g; });
+  }
+  // 좁은 화면에서는 설명을 누른 개념의 묶음 바로 아래에 둔다.
+  function place(){ if (wide.matches || !cur) map.appendChild(panel); else btn[cur].closest(".lane").after(panel); }
+  function select(id, jump){
+    cur = id;
+    var d = D[id], near = {};
+    var rel = E.filter(function(e){ return e[0] === id || e[1] === id; }).map(function(e){
+      var out = e[0] === id, o = out ? e[1] : e[0]; near[o] = 1;
+      return '<button type="button" class="rel" data-to="' + o + '"><b>' + D[o].l + '</b><span class="s">' + KIND[e[2]][out ? 0 : 1] + (e[3] ? ": " + e[3] : "") + " (" + D[o].w + ")</span></button>";
+    });
+    var refs = d.r.map(function(r, i){ return '<a class="' + (i ? "btn" : "pri") + '" href="' + r.url + '" target="_blank" rel="noopener">' + r.label + " 보기</a>"; });
+    panel.innerHTML = '<div class="res"><b>' + d.l + "</b>" + d.d + '</div><p class="s">' + d.w + "</p>"
+      + (refs.length ? '<div class="links">' + refs.join("") + "</div>" : "")
+      + (rel.length ? "<div><h3>연결된 개념 " + rel.length + "개</h3>" + rel.join("") + "</div>" : "");
+    panel.scrollTop = 0;
+    Object.keys(btn).forEach(function(k){ btn[k].setAttribute("aria-pressed", String(k === id)); btn[k].classList.toggle("near", !!near[k]); });
+    group(btn[id].closest(".lane").getAttribute("data-g"));
+    place();
+    if (jump){ btn[id].focus({preventScroll: true}); btn[id].scrollIntoView({block: "nearest"}); }
+  }
+  lanes.addEventListener("click", function(ev){ var b = ev.target.closest(".n"); if (b) select(b.getAttribute("data-id")); });
+  panel.addEventListener("click", function(ev){ var b = ev.target.closest(".rel"); if (b){ ev.stopPropagation(); select(b.getAttribute("data-to"), true); } });
+  tabs.forEach(function(t){ t.addEventListener("click", function(){ select(document.querySelector('.lane[data-g="' + t.getAttribute("data-g") + '"] .n').getAttribute("data-id")); }); });
+  wide.addEventListener("change", place);
+  if (tabs.length) tabs[tabs.length - 1].click();
+})();
+(function(){
+  function unesc(s){ var t = document.createElement("textarea"); t.innerHTML = s; return t.value; }
   var svg = document.getElementById("g");
   var detail = document.getElementById("detail");
   var nodes = {}, edges = [];
@@ -172,16 +246,16 @@ code{font-family:"IBM Plex Sans KR",monospace;font-size:.92em;background:var(--l
     });
     var d = D[id];
     detail.innerHTML = "<b></b> <span></span> · <span></span>";
-    detail.children[0].textContent = d.l;
-    detail.children[1].textContent = d.w;
-    detail.children[2].textContent = d.d;
+    detail.children[0].innerHTML = d.l;
+    detail.children[1].innerHTML = d.w;
+    detail.children[2].innerHTML = d.d;
     if (d.r && d.r.length){
       var box = document.createElement("span");
       box.className = "refs";
       d.r.forEach(function(r){
         var a = document.createElement("a");
-        a.href = r.url; a.target = "_blank"; a.rel = "noopener";
-        a.textContent = r.label + " 보기";
+        a.href = unesc(r.url); a.target = "_blank"; a.rel = "noopener";
+        a.innerHTML = r.label + " 보기";
         box.appendChild(a);
       });
       detail.appendChild(box);

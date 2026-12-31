@@ -50,7 +50,7 @@ drawn이면 "설명용 도식"으로 표시한다. SVG에는 <script>, <style>, 
 from이 example이면 "슬라이드 예제 재현"으로 표시한다. 인터랙티브 그림과 "wide": true인 그림은 본문 폭 전체를 쓴다.
 brief가 true인 장(표지, 목차 등)은 background, detail을 비워도 된다.
 sections가 있으면 소목표가 1장부터 마지막 장까지 빈틈과 겹침 없이 이어져야 하고,
-brief가 아닌 장은 conclusion을 써야 한다. sections가 없으면 목차를 장 번호 순서로만 만든다.
+brief가 아닌 장은 conclusion을 써야 한다. sections가 없으면 모든 장을 한 화면에 장 번호 순서로 보여 준다.
 
 quiz.json
 {"questions": [
@@ -272,15 +272,11 @@ def links(meta, kind):
         out.append(f'<a href="{esc(meta["quiz_url"])}" target="_blank" rel="noopener">퀴즈</a>')
     if meta.get("graph_url"):
         out.append(f'<a href="{esc(meta["graph_url"])}" target="_blank" rel="noopener">지식 그래프</a>')
-    return " · ".join(out)
+    return "".join(x.replace("<a ", '<a class="chip" ', 1) for x in out)
 
 
 def li(items):
     return "\n".join(f"<li>{inline(x)}</li>" for x in items)
-
-
-def section(label, body, cls):
-    return f'<div class="part {cls}"><h4>{label}</h4>{body}</div>' if body else ""
 
 
 SVG_BAD = re.compile(r"<\s*(script|style|foreignObject)\b", re.I)
@@ -315,121 +311,148 @@ def figure(f, base):
     return f'<figure class="{cls}">{body}<figcaption><span class="ftag">{tag}</span>{cap}</figcaption></figure>'
 
 
-def sec_of(secs, n):
-    return next((x for x in secs if x["from"] <= n <= x["to"]), None)
+def groups(meta, slides):
+    """소목표 목록. sections가 없으면 전체를 한 묶음으로 본다."""
+    return meta.get("sections") or [{"id": "all", "title": "장별 내용", "from": slides[0]["n"], "to": slides[-1]["n"]}]
 
 
 def flow_box(meta):
-    """주차 목표와 소목표의 질문, 결론을 한곳에 보여 준다."""
+    """개요 화면의 소목표 목록. 질문과 결론을 한 줄씩 보여 주고 소목표 화면으로 연결한다."""
     secs = meta.get("sections") or []
-    if not secs and not meta.get("goal"):
+    if not secs:
         return ""
-    goal = f'<p class="goal"><b>주차 목표</b> {inline(meta["goal"])}</p>' if meta.get("goal") else ""
     items = "".join(
-        f'<li><a class="fh" href="#sec{esc(x["id"])}"><span class="sid">{esc(x["id"])}</span>{inline(x["title"])}'
-        f'<span class="rng">{x["from"]}~{x["to"]}장</span></a>'
-        f'<p><b>질문</b> {inline(x["question"])}</p><p><b>결론</b> {inline(x["conclusion"])}</p></li>'
+        f'<li><a class="row" href="#sec{esc(x["id"])}"><span class="sq">{esc(x["id"])}</span>'
+        f'<span><span class="t">{inline(x["question"])}</span><span class="s">{inline(x["conclusion"])}</span></span>'
+        f'<span class="s">{x["from"]}~{x["to"]}장</span></a></li>'
         for x in secs)
-    return f'<div class="intro"><section class="box wide flow"><h2>이번 강의의 흐름</h2>{goal}<ol>{items}</ol></section></div>'
+    return f'<ul class="rows">{items}</ul>'
+
+
+def slide_row(s, meta, prev, nxt, names):
+    """장 하나. 접으면 결론 한 줄, 펼치면 왼쪽에 슬라이드와 번역, 오른쪽에 설명을 둔다."""
+    figs = s.get("figures") or []
+    base = meta.get("_dir", ".")
+    is_img = lambda f: f.get("from") == "slide" and not any(f.get(k) is not None for k in ("timeline", "frames")) and not f.get("wide")
+    imgs = "".join(figure(f, base) for f in figs if is_img(f))
+    rest = "".join(figure(f, base) for f in figs if not is_img(f))
+    tr = rich(s.get("translation"))
+    tabs = ('<div class="tabs"><button type="button" class="chip" data-t="tr" aria-pressed="true">번역</button>'
+            '<button type="button" class="chip" data-t="orig" aria-pressed="false">원문</button></div>') if tr else ""
+    left = (imgs + tabs + (f'<div class="tr rich">{tr}</div>' if tr else "")
+            + f'<div class="orig"><pre>{esc(s["original"])}</pre></div>')
+    right = f'<p class="res"><b>이 장의 결론</b> {inline(s["conclusion"])}</p>' if s.get("conclusion") else ""
+    for label, k in (("배경", "background"), ("상세 설명", "detail"), ("강의 설명 (영상 스크립트)", "lecture"), ("예시와 풀이", "example")):
+        if s.get(k):
+            right += f'<div><h3>{label}</h3><div class="rich">{rich(s[k])}</div></div>'
+    if s.get("unverified"):
+        right += f'<p class="note">확인하지 못한 부분: {inline(s["unverified"])}</p>'
+    body = f'<div class="cols"><div class="src">{left}</div><div>{right}</div></div>'
+    if rest:
+        body += f'<div class="figs"><h3>그림</h3><div class="figgrid">{rest}</div></div>'
+    acts = f'<a class="btn step" href="#s{prev}">이전: {prev}장</a>' if prev else ""
+    if nxt:
+        acts += f'<a class="pri step" href="#s{nxt}">다음: {nxt}장{names.get(nxt, "")}</a>'
+    concl = f'<span class="s">{inline(s["conclusion"])}</span>' if s.get("conclusion") else ""
+    return (f'<details class="slide" id="s{s["n"]}"><summary><span class="sq">{s["n"]}장</span>'
+            f'<span><span class="t">{inline(s["title"])}</span>{concl}</span></summary>'
+            f'<div class="body">{body}<div class="acts">{acts}</div></div></details>')
 
 
 def notes_page(meta, slides):
-    secs = meta.get("sections") or []
-    item = lambda s: f'<li><a href="#s{s["n"]}"><span class="no">{s["n"]}</span>{inline(s["title"])}</a></li>'
-    if secs:
-        toc = "\n".join(
-            f'<li class="grp"><a class="gh" href="#sec{esc(x["id"])}"><span class="no">{esc(x["id"])}</span>{inline(x["title"])}</a>'
-            f'<ol>{"".join(item(s) for s in slides if x["from"] <= s["n"] <= x["to"])}</ol></li>'
-            for x in secs)
-    else:
-        toc = "\n".join(item(s) for s in slides)
-    arts = []
-    for s in slides:
-        sec = sec_of(secs, s["n"])
-        if sec and s["n"] == sec["from"]:
-            arts.append(f'<section class="sec" id="sec{esc(sec["id"])}"><p class="k">소목표 {esc(sec["id"])} · {sec["from"]}~{sec["to"]}장</p>'
-                        f'<h2>{inline(sec["title"])}</h2><p><b>질문</b> {inline(sec["question"])}</p>'
-                        f'<p><b>결론</b> {inline(sec["conclusion"])}</p></section>')
-        orig = f'<div class="part orig"><h4>원문</h4><pre>{esc(s["original"])}</pre></div>'
-        tr = section("번역", rich(s.get("translation")), "tr")
-        parts = []
-        if sec:
-            parts.append(f'<p class="crumb"><a href="#sec{esc(sec["id"])}">{esc(sec["id"])}. {inline(sec["title"])}</a></p>')
-        if s.get("conclusion"):
-            parts.append(f'<p class="concl"><b>이 장의 결론</b> {inline(s["conclusion"])}</p>')
-        parts.append(f'<div class="pair">{orig}{tr}</div>')
-        if s.get("figures"):
-            figs = "".join(figure(f, meta.get("_dir", ".")) for f in s["figures"])
-            parts.append(f'<div class="part figs"><h4>그림</h4><div class="figgrid">{figs}</div></div>')
-        parts.append(section("배경", rich(s.get("background")), "bg"))
-        parts.append(section("상세 설명", rich(s.get("detail")), "dt"))
-        parts.append(section("강의 설명 (영상 스크립트)", rich(s.get("lecture")), "lec"))
-        parts.append(section("예시와 풀이", rich(s.get("example")), "ex"))
-        if s.get("unverified"):
-            parts.append(f'<p class="warn">확인하지 못한 부분: {inline(s["unverified"])}</p>')
-        cls = "slide brief" if s.get("brief") else "slide"
-        head = f'<h3><span class="no">{s["n"]}장</span>{inline(s["title"])}</h3>'
-        if sec:
-            parts.insert(1, head)
-        else:
-            parts.insert(0, head)
-        arts.append(f'<article class="{cls}" id="s{s["n"]}">{"".join(parts)}</article>')
+    secs = groups(meta, slides) if slides else []
+    nums = [s["n"] for s in slides]
+    # 다음 장이 다른 소목표에 있으면 버튼에 소목표 이름을 함께 적는다.
+    names = {x["from"]: f' ({esc(x["id"])}. {inline(x["title"])})' for x in secs[1:]}
+    ck = '<span class="ck" hidden>✓<span hidden> 모두 읽음</span></span>'
+    label = lambda x: inline(x["title"]) if x["id"] == "all" else f'{esc(x["id"])}. {inline(x["title"])}'
+    tabs = '<a class="chip" href="#overview" aria-current="true">개요</a>' + "".join(
+        f'<a class="chip" href="#sec{esc(x["id"])}">{ck}{label(x)}</a>' for x in secs)
+    views = []
+    for k, x in enumerate(secs):
+        mine = [s for s in slides if x["from"] <= s["n"] <= x["to"]]
+        rows = []
+        for s in mine:
+            p = nums.index(s["n"])
+            rows.append(slide_row(s, meta, nums[p - 1] if p else None, nums[p + 1] if p + 1 < len(nums) else None, names))
+        head = f'<p class="s">{label(x)}, {x["from"]}~{x["to"]}장</p>'
+        if x.get("question"):
+            head += f'<h2 class="big">{inline(x["question"])}</h2><p class="res"><b>결론</b> {inline(x["conclusion"])}</p>'
+        acts = f'<a class="btn" href="#sec{esc(secs[k + 1]["id"])}">다음 소목표: {label(secs[k + 1])}</a>' if k + 1 < len(secs) else ""
+        if meta.get("quiz_url"):
+            acts += f'<a class="pri" href="{esc(meta["quiz_url"])}" target="_blank" rel="noopener">퀴즈 풀기</a>'
+        views.append(
+            f'<section class="view" id="sec{esc(x["id"])}"><div class="band"><div class="in stack">{head}</div></div>'
+            f'<div class="band"><div class="in stack"><div class="top"><div><h2>장별 결론</h2><p class="s count">{len(mine)}장</p></div>'
+            f'<button type="button" class="chip all">모두 펼치기</button></div>'
+            f'<div class="rows">{"".join(rows)}</div>' + (f'<div class="acts">{acts}</div>' if acts else "") + '</div></div></section>')
+    band = lambda title, body: f'<div class="band"><div class="in stack"><h2>{title}</h2>{body}</div></div>'
     formulas = ""
     if meta.get("formulas"):
         rows = "".join(f'<tr><th scope="row">{inline(f["name"])}</th><td class="m">{inline(f["expr"])}</td><td>{inline(f.get("note", ""))}</td></tr>' for f in meta["formulas"])
-        formulas = f'<section class="box"><h2>핵심 공식</h2><div class="tw"><table><thead><tr><th>이름</th><th>식</th><th>뜻</th></tr></thead><tbody>{rows}</tbody></table></div></section>'
-    prereq = f'<section class="box"><h2>먼저 알아야 할 내용</h2><ul>{li(meta["prereq"])}</ul></section>' if meta.get("prereq") else ""
-    tsrc = f'<section class="box"><h2>강의 영상 스크립트</h2><p>{inline(meta["transcript"])}</p></section>' if meta.get("transcript") else ""
-    unv = f'<section class="box warnbox"><h2>확인하지 못한 부분</h2><ul>{li(meta["unverified"])}</ul></section>' if meta.get("unverified") else ""
+        formulas = band("핵심 공식", f'<div class="tw formulas"><table><thead><tr><th>이름</th><th>식</th><th>뜻</th></tr></thead><tbody>{rows}</tbody></table></div>')
+    prereq = band("먼저 알아야 할 내용", f'<div class="rich"><ul>{li(meta["prereq"])}</ul></div>') if meta.get("prereq") else ""
+    extra = f'<p class="note">강의 영상 스크립트: {inline(meta["transcript"])}</p>' if meta.get("transcript") else ""
+    if meta.get("unverified"):
+        extra += f'<details class="note"><summary>확인하지 못한 부분 {len(meta["unverified"])}건</summary><ul>{li(meta["unverified"])}</ul></details>'
     return {
         "TITLE": esc(meta["title"]),
         "SOURCE": esc(meta["source"]),
         "WEEK": esc(meta["week"]),
         "TOPIC": esc(meta["topic"]),
         "LEAD": inline(meta.get("lead", "")),
+        "GOAL": f'<p class="res"><b>주차 목표</b> {inline(meta["goal"])}</p>' if meta.get("goal") else "",
         "FLOW": flow_box(meta),
         "LINKS": links(meta, "notes"),
         "NSLIDES": str(len(slides)),
         "PREREQ": prereq,
         "FORMULAS": formulas,
-        "UNVERIFIED": tsrc + unv,
-        "TOC": toc,
-        "SLIDES": "\n".join(arts),
+        "UNVERIFIED": f'<div class="band"><div class="in stack">{extra}</div></div>' if extra else "",
+        "TABS": tabs,
+        "SLIDES": "\n".join(views),
     }
 
 
+def evidence(q, meta, slides):
+    """문제의 근거가 되는 장의 제목과 결론. 보충본 URL이 있으면 해당 장으로 연결한다."""
+    by, base, rows = {s["n"]: s for s in slides}, meta.get("notes_url", ""), ""
+    for n in q.get("slides") or []:
+        s = by.get(n)
+        if not s:
+            continue
+        concl = f'<span class="s">{inline(s["conclusion"])}</span>' if s.get("conclusion") else ""
+        inner = f'<span class="sq">{n}장</span><span><b>{inline(s["title"])}</b>{concl}</span>'
+        rows += (f'<a class="ev" href="{esc(base)}#s{n}" target="_blank" rel="noopener">{inner}<i>열기</i></a>' if base
+                 else f'<div class="ev">{inner}</div>')
+    return f'<div class="why"><h3>이 문제의 근거</h3>{rows}</div>' if rows else ""
+
+
 def quiz_page(meta, slides, quiz):
-    base = meta.get("notes_url", "")
     qs = []
     for i, q in enumerate(quiz["questions"], 1):
         t = q["type"]
-        refs = ""
-        if q.get("slides"):
-            if base:
-                refs = ", ".join(f'<a href="{esc(base)}#s{n}" target="_blank" rel="noopener">{n}장</a>' for n in q["slides"])
-            else:
-                refs = ", ".join(f"{n}장" for n in q["slides"])
-            refs = f'<p class="ref">보충본 {refs}</p>'
         if t == "mc":
-            body = '<div class="choices">' + "".join(
+            long = " long" if max(len(str(c)) for c in q["choices"]) > 14 else ""
+            body = f'<div class="choices{long}">' + "".join(
                 f'<button type="button" class="ch" data-i="{k}"><span class="k">{k + 1}</span><span>{inline(c)}</span></button>'
                 for k, c in enumerate(q["choices"])) + "</div>"
             ans = str(q["answer"])
-            shown = f'정답: {q["answer"] + 1}번'
+            shown = f'정답: {q["answer"] + 1}번 {inline(q["choices"][q["answer"]])}'
         elif t == "tf":
-            body = '<div class="choices tf"><button type="button" class="ch" data-i="1"><span class="k">O</span><span>맞다</span></button><button type="button" class="ch" data-i="0"><span class="k">X</span><span>틀리다</span></button></div>'
+            body = '<div class="choices"><button type="button" class="ch" data-i="1"><span class="k">O</span><span>맞다</span></button><button type="button" class="ch" data-i="0"><span class="k">X</span><span>틀리다</span></button></div>'
             ans = "1" if q["answer"] else "0"
             shown = "정답: " + ("O" if q["answer"] else "X")
         else:
-            body = ('<textarea rows="3" aria-label="내 답"></textarea>'
-                    '<div class="row"><button type="button" class="reveal">정답 보기</button></div>')
+            body = (f'<div><label class="s" for="a{i}">내 답</label><textarea id="a{i}" rows="3"></textarea></div>'
+                    '<div class="acts"><button type="button" class="btn reveal">정답 보기</button></div>')
             ans = ""
             shown = "정답: " + inline(q["answer"])
-        sol = (f'<div class="sol" hidden><p class="ans">{shown}</p>{rich(q["explain"])}{refs}'
-               + ('<div class="row self"><span>내 답이 맞았나요?</span><button type="button" data-self="1">맞음</button><button type="button" data-self="0">틀림</button></div>' if t in ("short", "calc") else "")
-               + "</div>")
-        qs.append(f'<li class="q" data-type="{t}" data-ans="{ans}" id="q{i}"><div class="qh"><span class="tag">{QTYPES[t]}</span></div>'
-                  f'<div class="qt">{rich(q["q"])}</div>{body}{sol}</li>')
+        grade = ('<div class="self"><span>내 답이 맞았나요?</span><button type="button" class="chip" data-self="1" aria-pressed="false">맞음</button>'
+                 '<button type="button" class="chip" data-self="0" aria-pressed="false">틀림</button></div>') if t in ("short", "calc") else ""
+        sol = (f'<div class="sol" hidden><div class="res rich"><p class="ans">{shown}</p>{rich(q["explain"])}</div>'
+               f'{grade}{evidence(q, meta, slides)}</div>')
+        qs.append(f'<li class="q stack" data-type="{t}" data-ans="{ans}" id="q{i}"><p class="s">{i}번, {QTYPES[t]}</p>'
+                  f'<div class="qt" tabindex="-1">{rich(q["q"])}</div>{body}{sol}</li>')
     return {
         "TITLE": esc(meta.get("quiz_title") or meta["title"] + " 퀴즈"),
         "SOURCE": esc(meta["source"]),

@@ -21,6 +21,9 @@ graph.json 형식:
   "artifact_url": ""
 }
 t: h 분류 하위(선), u 전제·적용(화살표), c 비교·대조(점선).
+node에 "row": "이름"을 주면(선택) 묶음 안에서 같은 row끼리 한 줄로 모으고 그 이름을 붙인다. 예: "intra prediction".
+첫 화면은 그룹을 칩으로, 묶음(hulls)을 목록으로 보여 준다. 목록의 순서는 좌표를 따른다(위에서 아래, 왼쪽에서 오른쪽).
+그룹, 묶음, 좌표는 접혀 있는 "전체 연결 그림"에도 쓴다.
 node의 x, y는 중심 좌표이고 높이는 44로 고정이다. pts를 주면 그 꺾은선을 따라 그리고, 없으면 곡선으로 잇는다.
 --check: 선이 다른 노드를 지나가는 곳만 검사하고 HTML은 만들지 않는다.
 """
@@ -28,6 +31,7 @@ import argparse
 import html
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -38,6 +42,12 @@ OPP = {"l": "r", "r": "l", "t": "b", "b": "t"}
 
 def esc(s):
     return html.escape(str(s), quote=True)
+
+
+def marks(s):
+    """HTML 이스케이프 뒤에 아래 첨자 x_{i}와 위 첨자 2^{n}만 태그로 바꾼다."""
+    s = re.sub(r"_\{([^{}]+)\}", r"<sub>\1</sub>", esc(s))
+    return re.sub(r"\^\{([^{}]+)\}", r"<sup>\1</sup>", s)
 
 
 class Graph:
@@ -173,6 +183,33 @@ class Graph:
         o.append("</svg>")
         return "\n".join(o)
 
+    def lanes(self):
+        """그룹마다 묶음별 개념 목록을 만든다. 첫 화면에 쓴다."""
+        hulls = sorted(self.d.get("hulls", []), key=lambda h: (h["y"], h["x"]))
+
+        def hull_of(n):
+            inside = [i for i, h in enumerate(hulls) if h["x"] <= n["x"] <= h["x"] + h["w"] and h["y"] <= n["y"] <= h["y"] + h["h"]]
+            return min(inside, key=lambda i: hulls[i]["w"] * hulls[i]["h"]) if inside else len(hulls)
+
+        out = []
+        for gr in self.d["groups"]:
+            boxes = {}
+            for n in sorted((n for n in self.N.values() if n["group"] == gr["id"]), key=lambda n: (n["y"], n["x"])):
+                boxes.setdefault(hull_of(n), {}).setdefault(n.get("row", ""), []).append(n)
+            for i in sorted(boxes):
+                name = hulls[i]["label"] if i < len(hulls) else "그 밖의 개념"
+                subs = "".join(
+                    '<div class="sub">' + (f"<h4>{esc(row)}</h4>" if row else "") + '<div class="nodes">' + "".join(
+                        f'<button type="button" class="n" data-id="{esc(n["id"])}" aria-pressed="false">{marks(n["label"])}</button>' for n in ns)
+                    + "</div></div>" for row, ns in boxes[i].items())
+                out.append(f'<section class="lane" data-g="{gr["id"]}"><h3>{esc(name)}</h3>{subs}</section>')
+        return "\n".join(out)
+
+    def tabs(self):
+        used = {n["group"] for n in self.N.values()}
+        return "\n".join(f'<button type="button" class="chip" data-g="{g["id"]}" aria-pressed="false">{esc(g["label"])}</button>'
+                         for g in self.d["groups"] if g["id"] in used)
+
     def legend(self):
         li = [f'<li><span class="sw w{g["id"]}"></span>{esc(g["label"])}</li>' for g in self.d["groups"]]
         sp = next((g for g in self.d["groups"] if g.get("special")), None)
@@ -205,8 +242,10 @@ class Graph:
         d = self.d
         log = "\n".join(f'<li><b>{esc(c["date"])}:</b> {esc(c["summary"])}</li>' for c in reversed(d.get("changelog", [])))
         checks = "\n".join(f"<li>{c}</li>" for c in d.get("checks", []))
-        data = json.dumps({k: dict(l=v["label"], w=v["weeks"], d=v["desc"], r=v.get("refs", [])) for k, v in self.N.items()}, ensure_ascii=False)
-        rep = {"{{TITLE}}": esc(d["title"]), "{{LEAD}}": d.get("lead", ""), "{{LEGEND}}": self.legend(),
+        data = json.dumps({k: dict(l=marks(v["label"]), w=esc(v["weeks"]), d=marks(v["desc"]),
+                                  r=[dict(label=esc(r["label"]), url=esc(r["url"])) for r in v.get("refs", [])]) for k, v in self.N.items()}, ensure_ascii=False)
+        edges = json.dumps([[e["s"], e["d"], e["t"], marks(e.get("label", ""))] for e in self.E], ensure_ascii=False)
+        rep = {"{{TABS}}": self.tabs(), "{{LANES}}": self.lanes(), "{{EDGES}}": edges.replace("</", "<\\/"), "{{TITLE}}": esc(d["title"]), "{{LEAD}}": d.get("lead", ""), "{{LEGEND}}": self.legend(),
                "{{SVG}}": self.svg(), "{{CAPTION}}": d.get("caption", ""), "{{READING}}": self.reading(),
                "{{CHANGELOG}}": log or "<li>아직 수정 이력이 없습니다.</li>",
                "{{CHECKS}}": checks or "<li>확인이 필요한 점이 없습니다.</li>", "{{DATA}}": data.replace("</", "<\\/"),
